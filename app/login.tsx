@@ -7,6 +7,8 @@ import {
   Pressable,
   StyleSheet,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 type LoginFormData = {
@@ -29,130 +31,176 @@ export default function LoginScreen() {
   });
 
   const onSubmit = (data: LoginFormData) => {
-    Alert.alert("Login Success", `Welcome back, ${data.email}`);
+    Alert.alert("Authorized", `Session started for ${data.email}`);
     router.replace("/home");
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
-      <Text style={styles.subtitle}>Sign in to continue</Text>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Welcome</Text>
+          <Text style={styles.subtitle}>Sign in to your account</Text>
+        </View>
 
-      <Text style={styles.label}>Email</Text>
-      <Controller
-        control={control}
-        name="email"
-        rules={{
-          required: "Email is required",
-          pattern: {
-            value: /^\S+@\S+\.\S+$/,
-            message: "Enter a valid email",
-          },
-        }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your email"
-            placeholderTextColor="#64748b"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={value}
-            onChangeText={onChange}
+        <View style={styles.form}>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <Controller
+            control={control}
+            name="email"
+            rules={{
+              required: "Required",
+              pattern: {
+                value: /^\S+@\S+\.\S+$/,
+                message: "Invalid email format",
+              },
+            }}
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                style={[styles.input, errors.email && styles.inputError]}
+                placeholder="name@domain.com"
+                placeholderTextColor="#444"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={value}
+                onChangeText={onChange}
+              />
+            )}
           />
-        )}
-      />
-      {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+          {errors.email && <Text style={styles.errorText}>{errors.email.message}</Text>}
 
-      <Text style={styles.label}>Password</Text>
-      <Controller
-        control={control}
-        name="password"
-        rules={{
-          required: "Password is required",
-          minLength: {
-            value: 6,
-            message: "Password must be at least 6 characters",
-          },
-        }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your password"
-            placeholderTextColor="#64748b"
-            secureTextEntry
-            value={value}
-            onChangeText={onChange}
+          <View style={styles.spacer} />
+
+          <Text style={styles.label}>PASSWORD</Text>
+          <Controller
+            control={control}
+            name="password"
+            rules={{
+              required: "Required",
+              minLength: { value: 6, message: "Minimum 6 characters" },
+            }}
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                style={[styles.input, errors.password && styles.inputError]}
+                placeholder="••••••••"
+                placeholderTextColor="#444"
+                secureTextEntry
+                value={value}
+                onChangeText={onChange}
+              />
+            )}
           />
-        )}
-      />
-      {errors.password && (
-        <Text style={styles.error}>{errors.password.message}</Text>
-      )}
+          {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
 
-      <Pressable style={styles.button} onPress={handleSubmit(onSubmit)}>
-        <Text style={styles.buttonText}>Login</Text>
-      </Pressable>
+          <Pressable 
+            style={({ pressed }) => [
+              styles.button,
+              pressed && styles.buttonPressed
+            ]} 
+            onPress={handleSubmit(onSubmit)}
+          >
+            <Text style={styles.buttonText}>Sign In</Text>
+          </Pressable>
 
-      <Pressable onPress={() => router.push("/register")}>
-        <Text style={styles.link}>No account? Register</Text>
-      </Pressable>
-    </View>
+          <Pressable 
+            onPress={() => router.push("/register")}
+            style={styles.linkContainer}
+          >
+            <Text style={styles.linkText}>Create an account</Text>
+            <View style={styles.underline} />
+          </Pressable>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#020617",
+    backgroundColor: "#000",
+  },
+  inner: {
+    flex: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 32,
+  },
+  header: {
+    marginBottom: 48,
   },
   title: {
     color: "#fff",
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: "700",
-    marginBottom: 8,
+    letterSpacing: -1,
   },
   subtitle: {
-    color: "#94a3b8",
-    fontSize: 16,
-    marginBottom: 24,
+    color: "#666",
+    fontSize: 15,
+    marginTop: 4,
+  },
+  form: {
+    width: "100%",
   },
   label: {
-    color: "#e2e8f0",
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1.5,
     marginBottom: 8,
-    fontSize: 14,
-    fontWeight: "600",
   },
   input: {
-    backgroundColor: "#111827",
-    borderWidth: 1,
-    borderColor: "#334155",
+    borderBottomWidth: 1,
+    borderColor: "#222",
     color: "#fff",
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 8,
+    fontSize: 16,
+    paddingVertical: 12,
+    marginBottom: 4,
   },
-  error: {
-    color: "#f87171",
-    marginBottom: 12,
+  inputError: {
+    borderColor: "#fff", // White border for errors in B&W theme
+  },
+  errorText: {
+    color: "#666",
+    fontSize: 11,
+    marginTop: 4,
+  },
+  spacer: {
+    height: 24,
   },
   button: {
-    backgroundColor: "#22c55e",
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: "#fff",
+    paddingVertical: 16,
+    borderRadius: 4,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 40,
+  },
+  buttonPressed: {
+    opacity: 0.8,
   },
   buttonText: {
-    color: "#03120a",
+    color: "#000",
     fontWeight: "700",
-    fontSize: 16,
+    fontSize: 14,
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
-  link: {
-    color: "#22c55e",
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
+  linkContainer: {
+    marginTop: 24,
+    alignItems: "center",
+  },
+  linkText: {
+    color: "#666",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  underline: {
+    height: 1,
+    backgroundColor: "#222",
+    width: 110,
+    marginTop: 4,
   },
 });

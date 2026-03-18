@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import * as ImagePicker from "expo-image-picker";
@@ -9,8 +10,10 @@ import {
   StyleSheet,
   Image,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from "react-native";
-import { useState } from "react";
 
 type SetupFormData = {
   firstName: string;
@@ -22,6 +25,7 @@ export default function SetupScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [selectedImage, setSelectedImage] = useState("");
+  const [activeField, setActiveField] = useState<string | null>(null);
 
   const {
     control,
@@ -38,14 +42,13 @@ export default function SetupScreen() {
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
     if (!permission.granted) {
       Alert.alert("Permission needed", "Please allow gallery access.");
       return;
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 1,
@@ -63,151 +66,193 @@ export default function SetupScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Setup Account</Text>
-      <Text style={styles.subtitle}>
-        Complete your profile for {params.email ?? "your account"}
-      </Text>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <ScrollView contentContainerStyle={styles.inner} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Identity</Text>
+          <Text style={styles.subtitle}>
+            Completing profile for {params.email ?? "authorized user"}
+          </Text>
+        </View>
 
-      <Text style={styles.label}>Profile Photo</Text>
-      <Controller
-        control={control}
-        name="profilePhoto"
-        rules={{
-          required: "Profile photo is required",
-        }}
-        render={() => (
-          <>
-            <Pressable style={styles.photoButton} onPress={pickImage}>
-              <Text style={styles.photoButtonText}>Choose Profile Photo</Text>
-            </Pressable>
-
+        <View style={styles.photoSection}>
+          <Pressable style={styles.photoCircle} onPress={pickImage}>
             {selectedImage ? (
               <Image source={{ uri: selectedImage }} style={styles.image} />
-            ) : null}
-          </>
-        )}
-      />
-      {errors.profilePhoto && (
-        <Text style={styles.error}>{errors.profilePhoto.message}</Text>
-      )}
+            ) : (
+              <View style={styles.photoPlaceholder}>
+                <Text style={styles.photoPlus}>+</Text>
+              </View>
+            )}
+          </Pressable>
+          <Text style={styles.photoLabel}>UPLOAD PROFILE IMAGE</Text>
+          {errors.profilePhoto && (
+            <Text style={styles.errorText}>Photo Required</Text>
+          )}
+        </View>
 
-      <Text style={styles.label}>First Name</Text>
-      <Controller
-        control={control}
-        name="firstName"
-        rules={{
-          required: "First Name is required",
-        }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholder="Enter first name"
-            placeholderTextColor="#64748b"
-            value={value}
-            onChangeText={onChange}
+        <View style={styles.form}>
+          <Text style={styles.label}>FIRST NAME</Text>
+          <Controller
+            control={control}
+            name="firstName"
+            rules={{ required: "Required" }}
+            render={({ field: { onChange, value, onBlur } }) => (
+              <TextInput
+                style={[styles.input, activeField === 'first' && styles.inputActive]}
+                placeholder="Enter first name"
+                placeholderTextColor="#333"
+                onFocus={() => setActiveField('first')}
+                onBlur={() => { onBlur(); setActiveField(null); }}
+                value={value}
+                onChangeText={onChange}
+              />
+            )}
           />
-        )}
-      />
-      {errors.firstName && (
-        <Text style={styles.error}>{errors.firstName.message}</Text>
-      )}
+          {errors.firstName && <Text style={styles.errorText}>{errors.firstName.message}</Text>}
 
-      <Text style={styles.label}>Last Name</Text>
-      <Controller
-        control={control}
-        name="lastName"
-        rules={{
-          required: "Last Name is required",
-        }}
-        render={({ field: { onChange, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholder="Enter last name"
-            placeholderTextColor="#64748b"
-            value={value}
-            onChangeText={onChange}
+          <View style={styles.spacer} />
+
+          <Text style={styles.label}>LAST NAME</Text>
+          <Controller
+            control={control}
+            name="lastName"
+            rules={{ required: "Required" }}
+            render={({ field: { onChange, value, onBlur } }) => (
+              <TextInput
+                style={[styles.input, activeField === 'last' && styles.inputActive]}
+                placeholder="Enter last name"
+                placeholderTextColor="#333"
+                onFocus={() => setActiveField('last')}
+                onBlur={() => { onBlur(); setActiveField(null); }}
+                value={value}
+                onChangeText={onChange}
+              />
+            )}
           />
-        )}
-      />
-      {errors.lastName && (
-        <Text style={styles.error}>{errors.lastName.message}</Text>
-      )}
+          {errors.lastName && <Text style={styles.errorText}>{errors.lastName.message}</Text>}
 
-      <Pressable style={styles.button} onPress={handleSubmit(onSubmit)}>
-        <Text style={styles.buttonText}>Finish Setup</Text>
-      </Pressable>
-    </View>
+          <Pressable 
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} 
+            onPress={handleSubmit(onSubmit)}
+          >
+            <Text style={styles.buttonText}>Finish Setup</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#020617",
+    backgroundColor: "#000",
+  },
+  inner: {
+    flexGrow: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 40,
+  },
+  header: {
+    marginBottom: 40,
   },
   title: {
     color: "#fff",
     fontSize: 32,
-    fontWeight: "700",
-    marginBottom: 8,
+    fontWeight: "800",
+    letterSpacing: -1.5,
   },
   subtitle: {
-    color: "#94a3b8",
-    fontSize: 16,
-    marginBottom: 24,
-  },
-  label: {
-    color: "#e2e8f0",
-    marginBottom: 8,
+    color: "#444",
     fontSize: 14,
-    fontWeight: "600",
+    marginTop: 4,
+    lineHeight: 20,
   },
-  input: {
-    backgroundColor: "#111827",
-    borderWidth: 1,
-    borderColor: "#334155",
-    color: "#fff",
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 8,
-  },
-  error: {
-    color: "#f87171",
-    marginBottom: 12,
-  },
-  photoButton: {
-    backgroundColor: "#1e293b",
-    padding: 14,
-    borderRadius: 12,
+  photoSection: {
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 48,
   },
-  photoButtonText: {
-    color: "#fff",
-    fontWeight: "600",
+  photoCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: "#0a0a0a",
+    borderWidth: 1,
+    borderColor: "#1a1a1a",
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  photoPlaceholder: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  photoPlus: {
+    color: "#444",
+    fontSize: 24,
+    fontWeight: "300",
   },
   image: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    alignSelf: "center",
-    marginBottom: 12,
-    borderWidth: 2,
-    borderColor: "#22c55e",
+    width: "100%",
+    height: "100%",
+  },
+  photoLabel: {
+    color: "#444",
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+  },
+  form: {
+    width: "100%",
+  },
+  label: {
+    color: "#fff",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  input: {
+    borderBottomWidth: 1,
+    borderColor: "#1a1a1a",
+    color: "#fff",
+    fontSize: 16,
+    paddingVertical: 12,
+    marginBottom: 4,
+  },
+  inputActive: {
+    borderColor: "#fff",
+  },
+  errorText: {
+    color: "#444",
+    fontSize: 10,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    marginTop: 4,
+  },
+  spacer: {
+    height: 28,
   },
   button: {
-    backgroundColor: "#22c55e",
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: "#fff",
+    paddingVertical: 18,
+    borderRadius: 2,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 48,
+  },
+  buttonPressed: {
+    opacity: 0.8,
   },
   buttonText: {
-    color: "#03120a",
-    fontWeight: "700",
-    fontSize: 16,
+    color: "#000",
+    fontWeight: "900",
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 2,
   },
 });
